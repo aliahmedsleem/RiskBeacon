@@ -59,6 +59,8 @@ def main():
                 data = {"schema_version":1, "project":"<b>Local demo</b>", "comparison_enabled":True,
                         "coverage":{"advisories":"OSV","dependency_count":19,"static_sarif":True,
                                     "live_endpoints_checked":False},
+                        "host_evidence":{"source":"linux_ss","internet_reachability":"not_verified","policy_provided":True,
+                            "listeners":[{"protocol":"tcp","port":443,"scope":"wildcard","policy_status":"review"}]},
                         "findings":[{"kind":"needs_review","status":"new","rule":f"REVIEW-{i}",
                                      "source":"Demo", "path":"src/"+"x"*380+".py","line":12}
                                     for i in range(19)]}
@@ -66,6 +68,9 @@ def main():
                                                       "buffer":json.dumps(data).encode()})
                 page.wait_for_function("document.querySelector('#project').textContent === '<b>Local demo</b>'")
                 assert page.locator("#project b").count() == 0
+                assert "TCP 443" in page.locator("#hostPorts").inner_text()
+                assert "غير مدرج" in page.locator("#hostPorts").inner_text()
+                assert_fits(page)
                 page.locator("[data-view=findings]").click()
                 assert_fits(page)
                 assert page.locator("#allResults article").count() == 16

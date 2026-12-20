@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from urllib.request import Request, HTTPRedirectHandler, build_opener
 from urllib.parse import quote
+from host_evidence import capture_local_listeners, parse_policy, read_listeners
 
 OSV = "https://api.osv.dev/v1/query"
 MAX_BYTES = 10 * 1024 * 1024
@@ -176,11 +177,20 @@ def main(argv=None):
     parser.add_argument("--inventory", type=Path, required=True)
     parser.add_argument("--sarif", type=Path, help="Results from an existing authorized static scan")
     parser.add_argument("--baseline", type=Path)
+    host_inputs = parser.add_mutually_exclusive_group()
+    host_inputs.add_argument("--listeners", type=Path, help="Local Linux ss -H -lntu text snapshot")
+    host_inputs.add_argument("--local-listeners", action="store_true", help="Read the current Linux machine; no network probes")
+    parser.add_argument("--port-policy", type=Path, help="JSON allowlist for non-loopback listeners; no firewall changes")
     modes = parser.add_mutually_exclusive_group(required=True)
     modes.add_argument("--osv", action="store_true", help="Send only package names and versions to OSV")
     modes.add_argument("--demo", type=Path, help="Read synthetic fixture; no network")
     args = parser.parse_args(argv)
     try:
+        if args.port_policy and not (args.listeners or args.local_listeners):
+            raise ValueError("--port-policy requires a local listener evidence option")
+        policy = parse_policy(read_json(args.port_policy)) if args.port_policy else None
+        host = capture_local_listeners(policy) if args.local_listeners else (
+            read_listeners(args.listeners, policy) if args.listeners else None)
         deps = inventory(args.inventory)
         if args.demo is not None:
             data = read_json(args.demo)
@@ -189,6 +199,8 @@ def main(argv=None):
             lookup = osv_lookup
         prior = read_json(args.baseline) if args.baseline else None
         result = build_report(args.project, deps, lookup, args.sarif, prior, args.demo is not None)
+        if host is not None:
+            result["host_evidence"] = host
         print(json.dumps(result, indent=2, ensure_ascii=True))
     except (OSError, ValueError, AttributeError, KeyError, TypeError) as e:
         print(f"Scan incomplete: {type(e).__name__}: {e}", file=sys.stderr)

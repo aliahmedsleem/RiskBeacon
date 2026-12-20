@@ -40,3 +40,15 @@ python -m pip install playwright
 python -m playwright install chromium
 python tests/ui_smoke.py
 ```
+
+## Local Linux listener inventory
+
+Try the bundled synthetic evidence (no network):
+
+```sh
+python watch.py --project demo --inventory examples/inventory.json --demo examples/advisories.json --listeners examples/listeners.txt --port-policy examples/listener-policy.json > report.demo.json
+```
+
+On an authorized Linux machine, pass `--local-listeners` instead of `--listeners …` to collect the current network namespace's listening TCP and unconnected UDP sockets using Linux iproute2 (`ss`). It sends no probes and rejects partial output if `ss` reports an error or warning. For offline imports, capture `ss -H -lntu` in a private directory and only use the output of a successful, diagnostic-free capture. The port policy is optional and accepts a JSON array of approved non-loopback protocol/port pairs. The report omits host addresses and does not send listener data to OSV. Keep actual snapshots and reports out of the public repository.
+
+Import the JSON report in the dashboard and open **التغطية**. Local listening is **not** proof of Internet reachability. The [coverage matrix](docs/security-coverage.md) distinguishes implemented evidence from unassessed controls in CIS, OWASP ASVS, and NIST CSF.

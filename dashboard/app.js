@@ -24,6 +24,22 @@ const perPage = 16;
 const maxFile = 2 * 1024 * 1024;
 let report, page = 0, request = 0;
 
+const SCOPES = {loopback: "عنوان الاسترجاع المحلي", wildcard: "كل عناوين عائلة الربط", interface: "عنوان واجهة محدد"};
+const POLICY = {loopback_only_binding: "ربط Loopback", no_policy: "السياسة غير مرفقة", listed: "مدرج ضمن القائمة", review: "غير مدرج، راجعه"};
+function parseHost(host) {
+  if (!isObject(host) || host.source !== "linux_ss" || host.internet_reachability !== "not_verified" ||
+      typeof host.policy_provided !== "boolean" || !Array.isArray(host.listeners) || host.listeners.length > 5000) throw new Error("host");
+  const listeners = host.listeners.map(r => {
+    if (!isObject(r) || !["tcp", "udp"].includes(r.protocol) || !integer(r.port) || r.port < 1 || r.port > 65535 ||
+        !owned(SCOPES, r.scope) || !owned(POLICY, r.policy_status) ||
+        (r.scope === "loopback" ? r.policy_status !== "loopback_only_binding"
+          : host.policy_provided ? !["listed", "review"].includes(r.policy_status) : r.policy_status !== "no_policy")) {
+      throw new Error("listener");
+    }
+    return {protocol:r.protocol, port:r.port, scope:r.scope, state:r.policy_status};
+  });
+  return {listeners, policy:host.policy_provided};
+}
 function parseReport(raw) {
   if (!isObject(raw) || raw.schema_version !== 1 || typeof raw.project !== "string" || !raw.project.trim() ||
       !Array.isArray(raw.findings) || raw.findings.length > 5000 || !isObject(raw.coverage) ||
@@ -44,7 +60,7 @@ function parseReport(raw) {
   const date = typeof raw.generated_at === "string" ? new Date(raw.generated_at) : null;
   return {project: text(raw.project.trim()), date: date && Number.isFinite(date.getTime()) ? date : null,
     sample: c.advisories === "synthetic", static: c.static_sarif, dependencies: c.dependency_count,
-    comparison: raw.comparison_enabled, findings};
+    comparison: raw.comparison_enabled, findings, host: raw.host_evidence === undefined ? null : parseHost(raw.host_evidence)};
 }
 function element(tag, value, className) {
   const n = document.createElement(tag);
@@ -119,12 +135,25 @@ function renderFindings() {
   $("nextPage").disabled = page === last;
   $("pageLabel").textContent = number.format(page + 1) + " / " + number.format(last + 1);
 }
+function renderPorts(host) {
+  $("hostSummary").textContent = host ? number.format(host.listeners.length) + " حالة استماع محلية · " +
+    (host.policy ? "مقارنة بقائمة المنافذ المسموحة" : "بدون قائمة سماح") : "التقرير لا يحتوي على جرد منافذ محلي.";
+  const limit = 30;
+  const ordered = host ? [...host.listeners].sort((a,b) => Number(b.state === "review") - Number(a.state === "review")) : [];
+  $("hostPorts").replaceChildren(...ordered.slice(0, limit).map(row => {
+    const card = element("article", undefined, "port-card");
+    card.append(element("bdi", row.protocol.toUpperCase() + " " + row.port), element("p", SCOPES[row.scope]),
+      element("span", POLICY[row.state], "chip " + (row.state === "review" ? "amber" : "purple")));
+    return card;
+  }));
+  $("hostLimit").textContent = ordered.length > limit ? "نعرض أول ٣٠ حالة؛ القائمة الكاملة في ملف التقرير." : "";
+}
 function updateReport(next) {
   report = next;
   const known = report.findings.filter(f => f.kind === "published_version_match").length;
   const changed = report.findings.filter(f => f.status === "new" || f.status === "updated").length;
   $("project").textContent = report.project;
-  $("mode").textContent = report.sample ? "بيانات تجريبية" : "تقرير محلي";
+  $("mode").textContent = report.sample ? (report.host ? "نشرات تجريبية + جرد مرفق" : "بيانات تجريبية") : "تقرير محلي";
   $("knownCount").textContent = number.format(known);
   $("reviewCount").textContent = number.format(report.findings.length - known);
   $("newCount").textContent = report.comparison ? number.format(changed) : "—";
@@ -137,6 +166,7 @@ function updateReport(next) {
     ["فحص موقع حي", "ما انْفحص"],
     ["وقت التقرير", report.date ? new Intl.DateTimeFormat("ar-IQ", {dateStyle: "medium", timeStyle: "short"}).format(report.date) : "غير مسجّل"],
   ]);
+  renderPorts(report.host);
   $("search").value = "";
   $("kind").value = "all";
   $("change").value = "all";

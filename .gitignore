@@ -8,3 +8,6 @@ reports/
 *.sarif
 !examples/code.sarif
 inventory.local.json
+report*.json
+*.ss
+listeners.local.txt
