@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>RiskBeacon | لوحة الفحص الأمني</title>
+<link rel="stylesheet" href="styles.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">انتقل إلى المحتوى</a>
+<div class="shell">
+<aside class="rail">
+  <div class="brand" dir="ltr">
+    <div class="logo"><svg aria-hidden="true" viewBox="0 0 32 32" fill="none"><path d="M16 3L27 7v8c0 6-4.7 10.2-11 14-6.3-3.8-11-8-11-14V7l11-4Z" stroke="currentColor" stroke-width="2"/><path d="M10 16h3l2-4 2 8 2-4h3" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"/></svg></div>
+    <div><strong>Risk<span>Beacon</span></strong><small>SECURITY WORKSPACE</small></div>
+  </div>
+  <nav id="nav" aria-label="التنقل الرئيسي">
+    <button type="button" data-view="overview" aria-current="page"><span class="nav-icon" aria-hidden="true">◈</span>نظرة عامة</button>
+    <button type="button" data-view="findings"><span class="nav-icon" aria-hidden="true">◎</span>النتائج</button>
+    <button type="button" data-view="coverage"><span class="nav-icon" aria-hidden="true">▤</span>التغطية</button>
+  </nav>
+  <div class="rail-foot"><span aria-hidden="true" class="dot"></span> عارض محلي للقراءة فقط</div>
+</aside>
+<main id="main">
+  <header class="topbar">
+    <div><span class="kicker">مساحة العمل / الفحص الدفاعي</span><p class="context"><bdi id="project">demo</bdi> <span class="pill" id="mode">بيانات تجريبية</span></p></div>
+    <button type="button" class="primary" id="import">استيراد تقرير <span aria-hidden="true">↑</span></button>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </header>
+  <div class="notice" id="message" role="status" hidden></div>
+  <section id="overview">
+    <div class="hero">
+      <div><span class="hero-label"><span class="dot" aria-hidden="true"></span> مركز متابعة الفحص</span><h1 tabindex="-1">نظرة عامة</h1><p>فرّق بين ما طابق نشرة منشورة وما يحتاج مراجعة الكود، في تقرير واحد.</p></div>
+      <div class="radar" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+    </div>
+    <div class="stats">
+      <article class="stat"><span class="mini purple" aria-hidden="true">◫</span><p>مطابقات منشورة</p><strong id="knownCount">٠</strong><small>إصدار حزمة طابق نشرة أمنية</small></article>
+      <article class="stat"><span class="mini amber" aria-hidden="true">◎</span><p>تحتاج مراجعة</p><strong id="reviewCount">٠</strong><small>ملاحظات تحليل ثابت غير مؤكدة</small></article>
+      <article class="stat"><span class="mini teal" aria-hidden="true">✦</span><p>جديدة أو محدّثة</p><strong id="newCount">—</strong><small id="newHint">لا يوجد تقرير سابق للمقارنة</small></article>
+    </div>
+    <article class="panel summary">
+      <div class="section-head"><div><h2>نتائج التقرير</h2><p>ملخص قابل للمراجعة، وليس حكماً على أمان النظام.</p></div><button type="button" class="secondary" id="showAll">عرض كل النتائج <span aria-hidden="true">←</span></button></div>
+      <div id="preview" class="result-list"></div>
+    </article>
+  </section>
+  <section id="findings" hidden>
+    <div class="intro"><span class="kicker">سجل النتائج</span><h1 tabindex="-1">نتائج الفحص</h1><p>ابحث عن حزمة أو معرّف نشرة أو اسم ملف.</p></div>
+    <article class="panel">
+      <div class="filters">
+        <label>بحث<input type="search" id="search" placeholder="اسم الحزمة أو الملف"></label>
+        <label>نوع النتيجة<select id="kind"><option value="all">كل الأنواع</option><option value="published_version_match">مطابقة منشورة</option><option value="needs_review">تحتاج مراجعة</option></select></label>
+        <label>التغيّر<select id="change"><option value="all">كل الحالات</option><option value="new">جديدة</option><option value="updated">محدّثة</option><option value="unchanged">بلا تغيير</option><option value="initial">أول تقرير</option></select></label>
+      </div>
+      <p id="resultCount" class="count" role="status"></p>
+      <div id="allResults" class="result-list"></div>
+      <div class="pager" id="pager" hidden><button type="button" class="secondary" id="prevPage">السابق</button><span id="pageLabel" role="status"></span><button type="button" class="secondary" id="nextPage">التالي</button></div>
+    </article>
+  </section>
+  <section id="coverage" hidden>
+    <div class="intro"><span class="kicker">حدود الفحص</span><h1 tabindex="-1">تغطية التقرير</h1><p>اعرف بالضبط شنو شمله التقرير وشنو ما انْفحص.</p></div>
+    <div class="coverage-grid">
+      <article class="panel"><h2>المصادر</h2><dl id="sources" class="facts"></dl></article>
+      <article class="panel"><h2>حدود هذه النسخة</h2><ul class="limits"><li>لا تتصل الواجهة بالمواقع أو مستودعات GitHub.</li><li>مطابقة إصدار الحزمة لا تثبت إمكانية استغلالها.</li><li>تنبيهات التحليل الثابت تحتاج مراجعة بشرية.</li><li>عدم ظهور نتائج لا يثبت سلامة النظام.</li></ul></article>
+    </div>
+    <button type="button" class="secondary" id="resetDemo">ارجع للبيانات التجريبية</button>
+  </section>
+  <footer>RiskBeacon <span>•</span> التقارير المستوردة تبقى داخل هذه الصفحة وما تنرفع لأي خادم.</footer>
+</main>
+</div>
+<dialog id="details" aria-labelledby="detailTitle">
+  <div class="dialog-head"><h2 id="detailTitle"><bdi></bdi></h2><button type="button" class="secondary" id="closeDetails" autofocus>إغلاق</button></div>
+  <div class="detail-body"><p id="detailType"></p><dl id="detailFacts" class="facts"></dl><h3>الخطوة التالية</h3><p id="nextStep"></p></div>
+</dialog>
+<noscript><p>فعّل JavaScript حتى تعرض التقرير المحلي.</p></noscript>
+</body></html>

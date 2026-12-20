@@ -21,3 +21,22 @@ The synthetic example produces one advisory-version match and one static-analysi
 - Keep actual inventories, scan outputs, credentials, and business data outside this public repository.
 
 نسخة دفاعية تجريبية للقراءة فقط. الأمثلة اصطناعية، والتنبيه من تحليل الكود يحتاج مراجعة بشرية.
+
+
+## Arabic dashboard
+
+Run a local server from the repository root:
+
+```sh
+python -m http.server 8000 --bind 127.0.0.1 --directory dashboard
+```
+
+Open http://127.0.0.1:8000 in your browser. The dashboard starts with synthetic data and has Overview, Findings, and Coverage views. Choose **استيراد تقرير** to open a schema-v1 JSON report produced by `watch.py` (up to 2 MiB and 5,000 results). Imports are kept in memory only and cleared by reloading; no data is uploaded. The CLI and dashboard remain separate: the browser does not start scans or contact OSV. Use verified local reports only and do not commit their contents to this public repository.
+
+The optional Chromium UI smoke test checks all three views at 320, 390, 768, 1024, and 1440px, including keyboard dismissal, filtering, pagination, validation, and the absence of external requests:
+
+```sh
+python -m pip install playwright
+python -m playwright install chromium
+python tests/ui_smoke.py
+```
