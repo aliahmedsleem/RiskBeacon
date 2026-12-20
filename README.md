@@ -52,3 +52,29 @@ python watch.py --project demo --inventory examples/inventory.json --demo exampl
 On an authorized Linux machine, pass `--local-listeners` instead of `--listeners …` to collect the current network namespace's listening TCP and unconnected UDP sockets using Linux iproute2 (`ss`). It sends no probes and rejects partial output if `ss` reports an error or warning. For offline imports, capture `ss -H -lntu` in a private directory and only use the output of a successful, diagnostic-free capture. The port policy is optional and accepts a JSON array of approved non-loopback protocol/port pairs. The report omits host addresses and does not send listener data to OSV. Keep actual snapshots and reports out of the public repository.
 
 Import the JSON report in the dashboard and open **التغطية**. Local listening is **not** proof of Internet reachability. The [coverage matrix](docs/security-coverage.md) distinguishes implemented evidence from unassessed controls in CIS, OWASP ASVS, and NIST CSF.
+
+## Private evidence store and review model
+
+Generate a demo report and sort its review queue without Internet:
+
+```sh
+python watch.py --project demo --inventory examples/inventory.json --demo examples/advisories.json --sarif examples/code.sarif --listeners examples/listeners.txt --port-policy examples/listener-policy.json > report.demo.json
+python evidence.py import report.demo.json
+python evidence.py rank 1
+```
+
+Use the report ID returned by import in place of `1`. The store creates `local/riskbeacon.sqlite3` with restrictive initial permissions on POSIX and ignores duplicate normalized snapshots. On Windows place it under a private user account directory with appropriate permissions. Keep the DB, exports, and trained local models out of Git and protect backups. The DB stores structured evidence, not report snippets, peer addresses, secrets, or raw captures; selected project names, package names, file paths, and listener ports can still be sensitive. The DB is not encrypted by the application. Production use needs private host storage and access controls.
+
+The bundled logistic regression is trained on **16 synthetic labels**. It sorts already-collected findings for human review and shows up to three contributing signals. Its score is **not** severity, likelihood of attack, certification, or proof of a new vulnerability. No evidence is automatically resolved and no remediation is run. The evidence CLI and browser dashboard are separate; this iteration does not add a queue screen.
+
+```sh
+# Save a human priority decision: 1 = review sooner; 0 = standard priority.
+python evidence.py review 2 1
+# Reproduce the shipped demonstration model without a database:
+python evidence.py train --synthetic-fixture examples/triage-labels.json
+# After enough distinct, human-reviewed non-demo findings:
+python evidence.py train > local/triage-reviewed.json
+python evidence.py rank 1 --model local/triage-reviewed.json
+```
+
+Training filters out reports marked synthetic and deduplicates repeated observations of the same evidence identity. Human labels apply to the stored observation and remove it from the pending queue for that report; the original finding remains stored. Use genuine reviewed evidence and an independent evaluation set before considering production use. No model calls an external provider or scans a target.

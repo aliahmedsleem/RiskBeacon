@@ -1,0 +1,22 @@
+{
+  "algorithm": "logistic_regression",
+  "model_version": 1,
+  "features": [
+    "published_match",
+    "static_alert",
+    "unlisted_listener",
+    "changed",
+    "has_location"
+  ],
+  "weights": [
+    -1.027678255,
+    1.052409391,
+    -0.336725732,
+    1.083401345,
+    1.201177013,
+    1.283511979
+  ],
+  "origin": "synthetic_demo",
+  "training_rows": 16,
+  "validated_for_production": false
+}

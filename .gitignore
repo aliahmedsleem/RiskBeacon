@@ -11,3 +11,5 @@ inventory.local.json
 report*.json
 *.ss
 listeners.local.txt
+*.sqlite3
+*.sqlite3-*
