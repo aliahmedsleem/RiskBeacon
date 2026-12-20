@@ -1,0 +1,17 @@
+{
+  "PyPI:urrise-demo-library:1.0.0": [
+    {
+      "id": "DEMO-ADVISORY-01",
+      "aliases": [
+        "DEMO-ALIAS-01"
+      ]
+    },
+    {
+      "id": "DEMO-ALIAS-01"
+    },
+    {
+      "id": "DEMO-WITHDRAWN",
+      "withdrawn": "2026-01-01T00:00:00Z"
+    }
+  ]
+}
